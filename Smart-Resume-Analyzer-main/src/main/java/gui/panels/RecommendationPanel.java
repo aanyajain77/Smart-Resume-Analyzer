@@ -22,8 +22,8 @@ public class RecommendationPanel extends JPanel {
     private final AppContext context;
     private final JComboBox<AnalysisPanel.CandidateItem> candidateCombo;
     private final JComboBox<AnalysisPanel.JobItem> jobCombo;
-    private final JPanel matchedPanel;
-    private final JPanel missingPanel;
+    private final WrapPanel matchedPanel;
+    private final WrapPanel missingPanel;
     private final JPanel roadmapPanel;
 
     public RecommendationPanel(AppContext context) {
@@ -61,16 +61,20 @@ public class RecommendationPanel extends JPanel {
         RoundedPanel matchedCard = new RoundedPanel(14);
         matchedCard.setLayout(new BorderLayout(0, 8));
         matchedCard.add(Theme.sectionTitle("Matched Skills (LinkedHashSet)"), BorderLayout.NORTH);
-        matchedPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
-        matchedPanel.setOpaque(false);
-        matchedCard.add(new JScrollPane(matchedPanel) {{ Theme.styleBorderlessScrollPane(this); }}, BorderLayout.CENTER);
+        matchedPanel = new WrapPanel(6, 6);
+        JScrollPane matchedScroll = new JScrollPane(matchedPanel);
+        matchedScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        Theme.styleBorderlessScrollPane(matchedScroll);
+        matchedCard.add(matchedScroll, BorderLayout.CENTER);
 
         RoundedPanel missingCard = new RoundedPanel(14);
         missingCard.setLayout(new BorderLayout(0, 8));
         missingCard.add(Theme.sectionTitle("Missing Skills & Score Impact (TreeSet A-Z)"), BorderLayout.NORTH);
-        missingPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
-        missingPanel.setOpaque(false);
-        missingCard.add(new JScrollPane(missingPanel) {{ Theme.styleBorderlessScrollPane(this); }}, BorderLayout.CENTER);
+        missingPanel = new WrapPanel(6, 6);
+        JScrollPane missingScroll = new JScrollPane(missingPanel);
+        missingScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        Theme.styleBorderlessScrollPane(missingScroll);
+        missingCard.add(missingScroll, BorderLayout.CENTER);
 
         skillsGrid.add(matchedCard);
         skillsGrid.add(missingCard);
@@ -97,6 +101,9 @@ public class RecommendationPanel extends JPanel {
 
         context.addDataChangeListener(this::reloadSelectors);
         reloadSelectors();
+        if (candidateCombo.getItemCount() > 0 && jobCombo.getItemCount() > 0) {
+            generateRecommendations();
+        }
     }
 
     private void reloadSelectors() {

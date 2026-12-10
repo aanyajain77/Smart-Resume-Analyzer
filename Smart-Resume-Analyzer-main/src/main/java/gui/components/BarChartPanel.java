@@ -10,8 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Custom Java2D rounded-top vertical bar chart matching the "Average match score by job"
- * chart in the SmartHire reference screenshot.
+ * Custom Java2D rounded-top vertical bar chart with subtle dashed gridlines,
+ * vertical gradient fills, hover tooltips, and floating percentage pills.
  */
 public class BarChartPanel extends JPanel {
 
@@ -34,7 +34,7 @@ public class BarChartPanel extends JPanel {
 
     public BarChartPanel() {
         setOpaque(false);
-        setPreferredSize(new Dimension(420, 195));
+        setPreferredSize(new Dimension(420, 200));
 
         addMouseMotionListener(new MouseMotionAdapter() {
             @Override
@@ -78,7 +78,6 @@ public class BarChartPanel extends JPanel {
         if (newItems != null) {
             items.addAll(newItems);
         }
-        // Highlight the highest-scoring job by default (just like the highlighted bar in reference)
         selectedIndex = -1;
         double best = -1;
         for (int i = 0; i < items.size(); i++) {
@@ -120,16 +119,30 @@ public class BarChartPanel extends JPanel {
             return;
         }
 
-        int leftPad = 12;
-        int rightPad = 12;
-        int topPad = 24;
+        int leftPad = 38;
+        int rightPad = 14;
+        int topPad = 26;
         int bottomPad = 30;
         int plotW = Math.max(40, w - leftPad - rightPad);
         int plotH = Math.max(40, h - topPad - bottomPad);
 
+        // Subtle horizontal dashed reference gridlines (0%, 50%, 100%)
+        Stroke oldStroke = g2.getStroke();
+        Stroke dashed = new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{4f, 4f}, 0f);
+        g2.setFont(Theme.font(10));
+        for (int pct : new int[]{0, 50, 100}) {
+            int gy = topPad + plotH - (int) Math.round((pct / 100.0) * plotH);
+            g2.setColor(pct == 0 ? Theme.BORDER : new Color(229, 231, 235, 160));
+            g2.setStroke(pct == 0 ? oldStroke : dashed);
+            g2.drawLine(leftPad, gy, leftPad + plotW, gy);
+            g2.setColor(Theme.TEXT_SECONDARY);
+            g2.drawString(pct + "%", 6, gy + 4);
+        }
+        g2.setStroke(oldStroke);
+
         int count = items.size();
         int slotW = plotW / count;
-        int barW = Math.min(54, Math.max(22, (int) (slotW * 0.64)));
+        int barW = Math.min(54, Math.max(24, (int) (slotW * 0.58)));
 
         for (int i = 0; i < count; i++) {
             BarItem item = items.get(i);
@@ -141,9 +154,11 @@ public class BarChartPanel extends JPanel {
             barBounds.add(new Rectangle(x, y, barW, barH));
 
             boolean active = (i == selectedIndex) || (i == hoveredIndex);
-            g2.setColor(active ? Theme.PRIMARY : Theme.BAR_MUTED);
+            Paint barPaint = active
+                    ? new GradientPaint(x, y, Theme.PRIMARY_LIGHT, x, y + barH, Theme.PRIMARY)
+                    : new GradientPaint(x, y, Theme.BAR_MUTED, x, y + barH, Color.decode("#E6EAFC"));
+            g2.setPaint(barPaint);
 
-            // Rounded top corners (with flat bottom), matching screenshot
             int arc = 10;
             Shape barShape = new RoundRectangle2D.Float(x, y, barW, barH + arc, arc, arc);
             Shape prevClip = g2.getClip();
@@ -151,18 +166,22 @@ public class BarChartPanel extends JPanel {
             g2.fill(barShape);
             g2.setClip(prevClip);
 
-            // Show percentage above bar when highlighted/hovered
             if (active) {
                 g2.setFont(Theme.fontBold(11));
-                g2.setColor(Theme.PRIMARY);
                 String pct = String.format("%.0f%%", item.value);
                 FontMetrics fmPct = g2.getFontMetrics();
-                g2.drawString(pct, x + (barW - fmPct.stringWidth(pct)) / 2, Math.max(12, y - 6));
+                int pillW = fmPct.stringWidth(pct) + 12;
+                int pillH = 18;
+                int pillX = x + (barW - pillW) / 2;
+                int pillY = Math.max(2, y - pillH - 4);
+                g2.setColor(Theme.LAVENDER);
+                g2.fill(new RoundRectangle2D.Float(pillX, pillY, pillW, pillH, 9, 9));
+                g2.setColor(Theme.PRIMARY);
+                g2.drawString(pct, pillX + 6, pillY + 13);
             }
 
-            // Label underneath
-            g2.setFont(Theme.font(12));
-            g2.setColor(Theme.TEXT_SECONDARY);
+            g2.setFont(active ? Theme.fontBold(12) : Theme.font(12));
+            g2.setColor(active ? Theme.TEXT_MAIN : Theme.TEXT_SECONDARY);
             FontMetrics fmLbl = g2.getFontMetrics();
             String lbl = item.label;
             int maxLblW = Math.max(30, slotW - 6);

@@ -12,6 +12,8 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;
 
 /**
@@ -36,7 +38,7 @@ public class JobPanel extends JPanel {
         toolbar.setBorder(new EmptyBorder(12, 16, 12, 16));
 
         searchField = new SearchField("Search jobs by title, company, or skills...");
-        searchField.setPreferredSize(new Dimension(300, 34));
+        searchField.setPreferredSize(new Dimension(280, 34));
         searchField.getTextField().getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent e) { reloadTable(); }
             @Override public void removeUpdate(DocumentEvent e) { reloadTable(); }
@@ -48,16 +50,24 @@ public class JobPanel extends JPanel {
 
         StyledButton addBtn = new StyledButton("Add Job Description", StyledButton.Variant.PRIMARY,
                 new VectorIcon(VectorIcon.Type.PLUS, 14, Color.WHITE));
+        StyledButton rankBtn = new StyledButton("Rank Candidates", StyledButton.Variant.LAVENDER,
+                new VectorIcon(VectorIcon.Type.RANKING, 14, Theme.PRIMARY));
         StyledButton viewBtn = new StyledButton("Details", StyledButton.Variant.SECONDARY);
         StyledButton editBtn = new StyledButton("Edit", StyledButton.Variant.SECONDARY);
         StyledButton deleteBtn = new StyledButton("Delete", StyledButton.Variant.DANGER);
 
         addBtn.addActionListener(e -> openJobDialog(null));
+        rankBtn.addActionListener(e -> {
+            if (context.getNavigationHandler() != null) {
+                context.getNavigationHandler().openPage(AppContext.PAGE_RANKING);
+            }
+        });
         viewBtn.addActionListener(e -> viewSelectedJob());
         editBtn.addActionListener(e -> editSelectedJob());
         deleteBtn.addActionListener(e -> deleteSelectedJob());
 
         actions.add(addBtn);
+        actions.add(rankBtn);
         actions.add(viewBtn);
         actions.add(editBtn);
         actions.add(deleteBtn);
@@ -78,14 +88,22 @@ public class JobPanel extends JPanel {
         };
         table = new StyledTable(tableModel);
         table.getColumnModel().getColumn(0).setPreferredWidth(45);
-        table.getColumnModel().getColumn(1).setPreferredWidth(155);
-        table.getColumnModel().getColumn(2).setPreferredWidth(120);
+        table.getColumnModel().getColumn(1).setPreferredWidth(165);
+        table.getColumnModel().getColumn(2).setPreferredWidth(130);
         table.getColumnModel().getColumn(3).setPreferredWidth(75);
-        table.getColumnModel().getColumn(4).setPreferredWidth(125);
-        table.getColumnModel().getColumn(5).setPreferredWidth(220);
+        table.getColumnModel().getColumn(4).setPreferredWidth(130);
+        table.getColumnModel().getColumn(5).setPreferredWidth(230);
         table.getColumnModel().getColumn(6).setPreferredWidth(180);
         table.getColumnModel().getColumn(5).setCellRenderer(new StyledTable.SkillChipsRenderer(3));
         table.getColumnModel().getColumn(6).setCellRenderer(new StyledTable.SkillChipsRenderer(2));
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && table.getSelectedRow() >= 0) {
+                    viewSelectedJob();
+                }
+            }
+        });
 
         JScrollPane scroll = new JScrollPane(table);
         Theme.styleBorderlessScrollPane(scroll);
@@ -147,22 +165,92 @@ public class JobPanel extends JPanel {
         Job j = getSelectedJob();
         if (j == null) return;
 
-        JTextArea area = new JTextArea(
-                "Job ID             : #" + j.getJobId() + "\n" +
-                "Job Title          : " + j.getJobTitle() + "\n" +
-                "Company            : " + j.getCompanyName() + "\n" +
-                "Minimum Experience : " + String.format("%.1f years", j.getMinimumExperience()) + "\n" +
-                "Required Education : " + j.getRequiredEducation() + "\n" +
-                "Required Skills    : " + j.getRequiredSkillsCommaSeparated() + "\n" +
-                "Preferred Skills   : " + (j.getPreferredSkills().isEmpty() ? "None" : j.getPreferredSkillsCommaSeparated()) + "\n" +
-                "Projects / Certs   : " + (j.getRequiredProjectsOrCertifications().isEmpty() ? "None specified" : j.getRequiredProjectsOrCertifications())
-        );
-        area.setEditable(false);
-        Theme.styleTextArea(area);
-        JScrollPane sp = new JScrollPane(area);
-        sp.setPreferredSize(new Dimension(520, 260));
-        Theme.styleScrollPane(sp);
-        JOptionPane.showMessageDialog(this, sp, "Job Details - " + j.getJobTitle(), JOptionPane.PLAIN_MESSAGE);
+        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this),
+                "Job Description — " + j.getJobTitle(), true);
+        dialog.setSize(580, 470);
+        dialog.setLocationRelativeTo(this);
+        dialog.getContentPane().setBackground(Theme.BG_MAIN);
+        dialog.setLayout(new BorderLayout(0, 12));
+
+        RoundedPanel hero = new RoundedPanel(14);
+        hero.setLayout(new BorderLayout(12, 6));
+        hero.setBorder(new EmptyBorder(16, 18, 16, 18));
+
+        JLabel titleLbl = new JLabel(j.getJobTitle() + "  (#" + j.getJobId() + ")");
+        titleLbl.setFont(Theme.fontBold(18));
+        titleLbl.setForeground(Theme.TEXT_MAIN);
+
+        JLabel metaLbl = new JLabel(j.getCompanyName()
+                + "   •   Min Exp: " + String.format("%.1f yrs", j.getMinimumExperience())
+                + "   •   " + j.getRequiredEducation());
+        metaLbl.setFont(Theme.font(12));
+        metaLbl.setForeground(Theme.TEXT_SECONDARY);
+
+        hero.add(titleLbl, BorderLayout.NORTH);
+        hero.add(metaLbl, BorderLayout.SOUTH);
+
+        JPanel body = new JPanel();
+        body.setOpaque(false);
+        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+        body.setBorder(new EmptyBorder(14, 16, 8, 16));
+
+        RoundedPanel reqCard = new RoundedPanel(14);
+        reqCard.setLayout(new BorderLayout(0, 8));
+        reqCard.add(Theme.sectionTitle("Required Skills"), BorderLayout.NORTH);
+        JPanel reqChips = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
+        reqChips.setOpaque(false);
+        for (String s : j.getRequiredSkills()) {
+            reqChips.add(Theme.pillBadge(s, Theme.LAVENDER, Theme.PRIMARY));
+        }
+        reqCard.add(reqChips, BorderLayout.CENTER);
+
+        RoundedPanel prefCard = new RoundedPanel(14);
+        prefCard.setLayout(new BorderLayout(0, 8));
+        prefCard.add(Theme.sectionTitle("Preferred Skills & Portfolio"), BorderLayout.NORTH);
+        JPanel prefChips = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
+        prefChips.setOpaque(false);
+        if (j.getPreferredSkills().isEmpty()) {
+            prefChips.add(Theme.mutedLabel("None specified"));
+        } else {
+            for (String s : j.getPreferredSkills()) {
+                prefChips.add(Theme.pillBadge(s, Theme.SUCCESS_BG, Theme.SUCCESS));
+            }
+        }
+        JLabel projLbl = new JLabel("Projects / Certifications: "
+                + (j.getRequiredProjectsOrCertifications().isEmpty() ? "General portfolio" : j.getRequiredProjectsOrCertifications()));
+        projLbl.setFont(Theme.font(12));
+        projLbl.setForeground(Theme.TEXT_SECONDARY);
+        prefCard.add(prefChips, BorderLayout.CENTER);
+        prefCard.add(projLbl, BorderLayout.SOUTH);
+
+        body.add(hero);
+        body.add(Box.createVerticalStrut(12));
+        body.add(reqCard);
+        body.add(Box.createVerticalStrut(12));
+        body.add(prefCard);
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 12));
+        footer.setBackground(Theme.BG_CARD);
+        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.BORDER));
+
+        StyledButton editBtn = new StyledButton("Edit Job", StyledButton.Variant.SECONDARY);
+        StyledButton closeBtn = new StyledButton("Close", StyledButton.Variant.PRIMARY);
+        editBtn.addActionListener(e -> {
+            dialog.dispose();
+            openJobDialog(j);
+        });
+        closeBtn.addActionListener(e -> dialog.dispose());
+        footer.add(editBtn);
+        footer.add(closeBtn);
+
+        JScrollPane sp = new JScrollPane(body);
+        sp.setBorder(BorderFactory.createEmptyBorder());
+        sp.getViewport().setBackground(Theme.BG_MAIN);
+        Theme.applySlimScrollBars(sp);
+
+        dialog.add(sp, BorderLayout.CENTER);
+        dialog.add(footer, BorderLayout.SOUTH);
+        dialog.setVisible(true);
     }
 
     private void editSelectedJob() {

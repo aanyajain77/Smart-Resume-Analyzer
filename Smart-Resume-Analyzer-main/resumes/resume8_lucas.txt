@@ -1,0 +1,21 @@
+LUCAS MEYER
+Email: lucas.meyer@example.com
+Phone: +1 (555) 882-3041
+Location: Portland, OR
+
+CAREER OBJECTIVE
+Junior Web Developer with 0.8 years of experience building responsive landing pages and interactive web templates.
+
+EDUCATION
+Associate Diploma in Web Development
+Portland Community College | 2025
+
+TECHNICAL SKILLS
+HTML, CSS, JavaScript, Git, GitHub
+
+WORK EXPERIENCE
+Web Development Intern | Oakwood Creative (2025 - Present)
+- Created responsive marketing pages using HTML5, CSS3, and vanilla JavaScript.
+
+KEY PROJECTS
+- Portfolio Landing Builder: Static site generator template built with HTML, CSS, and JavaScript.

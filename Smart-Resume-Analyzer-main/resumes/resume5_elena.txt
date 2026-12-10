@@ -1,0 +1,30 @@
+ELENA ROSTOVA
+Email: elena.rostova@example.com
+Phone: +1 (555) 312-8890
+Location: Boston, MA
+
+PROFESSIONAL SUMMARY
+Senior Frontend Engineer with 5.0 years of experience building accessible, high-throughput web applications with React, TypeScript, and modern design systems.
+
+EDUCATION
+M.Tech in Software Engineering
+MIT | 2020
+
+TECHNICAL SKILLS
+React, TypeScript, JavaScript, HTML, CSS, Tailwind CSS, Redux, GraphQL, Node.js, Git, CI/CD, REST API
+
+WORK EXPERIENCE
+Senior Frontend Engineer | BrightWave Digital (2022 - Present)
+- Architected a component library in React, TypeScript, and Tailwind CSS adopted across 12 product teams.
+- Reduced bundle size by 38% and improved Core Web Vitals across enterprise dashboards.
+
+Frontend Developer | HarborTech (2020 - 2022)
+- Built real-time analytics interfaces with Redux, GraphQL, and Node.js.
+
+KEY PROJECTS
+- Design System Kit: Reusable React and TypeScript UI kit with full keyboard accessibility and automated CI/CD releases.
+- Live Analytics Studio: Interactive browser workspace powered by GraphQL and Redux.
+
+CERTIFICATIONS
+- Google Cloud Certified Associate Cloud Engineer
+- Coursera Meta Front-End Developer Professional Certificate

@@ -1,5 +1,6 @@
 package gui;
 
+import gui.components.Theme;
 import main.Main;
 
 import javax.swing.*;
@@ -20,10 +21,15 @@ public class SmartHireGuiMain {
             }
         }
 
+        System.setProperty("awt.useSystemAAFontSettings", "on");
+        System.setProperty("swing.aatext", "true");
+
         SwingUtilities.invokeLater(() -> {
             try {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
             } catch (Exception ignored) {}
+
+            Theme.installDefaults();
 
             AppContext context = new AppContext();
             MainFrame frame = new MainFrame(context);

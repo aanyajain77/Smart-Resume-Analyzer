@@ -1,0 +1,27 @@
+LIAM O'CONNOR
+Email: liam.oconnor@example.com
+Phone: +1 (555) 418-6520
+Location: Atlanta, GA
+
+PROFESSIONAL SUMMARY
+Senior Java Microservices Engineer with 5.5 years of experience building fault-tolerant distributed backends and high-throughput APIs.
+
+EDUCATION
+Bachelor of Science in Computer Science
+Georgia Tech | 2019
+
+TECHNICAL SKILLS
+Java, Spring Boot, Microservices, REST API, Kafka, PostgreSQL, Redis, Docker, Kubernetes, JUnit, Mockito, Maven, Git
+
+WORK EXPERIENCE
+Backend Engineer | Velocity Systems (2019 - Present)
+- Engineered Spring Boot microservices with Kafka event streams and Redis caching.
+- Automated integration testing with JUnit and Mockito in Maven CI builds.
+
+KEY PROJECTS
+- Distributed Order Ledger: Event-sourced Java and Kafka order engine backed by PostgreSQL.
+- API Gateway Rate Limiter: High-concurrency Redis rate limiter for Spring Boot services.
+
+CERTIFICATIONS
+- Oracle Certified Professional: Java SE 11 Developer
+- Certified Kubernetes Application Developer

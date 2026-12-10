@@ -20,18 +20,19 @@ public class ScoreBarPanel extends JPanel {
         setOpaque(false);
         setLayout(new BorderLayout(0, 6));
 
-        JPanel top = new JPanel(new BorderLayout());
+        JPanel top = new JPanel(new BorderLayout(10, 0));
         top.setOpaque(false);
 
         titleLabel = new JLabel(title);
-        titleLabel.setFont(Theme.fontBold(13));
+        titleLabel.setFont(Theme.fontBold(12));
         titleLabel.setForeground(Theme.TEXT_MAIN);
 
         scoreLabel = new JLabel(String.format("0.0 / %.1f pts (0%%)", maxValue));
         scoreLabel.setFont(Theme.font(12));
         scoreLabel.setForeground(Theme.TEXT_SECONDARY);
+        scoreLabel.setHorizontalAlignment(SwingConstants.RIGHT);
 
-        top.add(titleLabel, BorderLayout.WEST);
+        top.add(titleLabel, BorderLayout.CENTER);
         top.add(scoreLabel, BorderLayout.EAST);
 
         JComponent bar = new JComponent() {
@@ -40,23 +41,26 @@ public class ScoreBarPanel extends JPanel {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 int w = getWidth();
-                int h = getHeight();
+                int h = Math.min(10, getHeight());
+                int y = (getHeight() - h) / 2;
                 g2.setColor(Theme.LAVENDER);
-                g2.fill(new RoundRectangle2D.Float(0, 0, w, h, h, h));
+                g2.fill(new RoundRectangle2D.Float(0, y, w, h, h, h));
 
                 double ratio = maxValue > 0 ? Math.max(0.0, Math.min(1.0, value / maxValue)) : 0.0;
                 int fillW = (int) Math.round(w * ratio);
                 if (fillW > 0) {
                     g2.setColor(fillColor);
-                    g2.fill(new RoundRectangle2D.Float(0, 0, Math.max(fillW, h), h, h, h));
+                    g2.fill(new RoundRectangle2D.Float(0, y, Math.max(fillW, h), h, h, h));
                 }
                 g2.dispose();
             }
         };
-        bar.setPreferredSize(new Dimension(200, 10));
+        bar.setPreferredSize(new Dimension(200, 14));
+        bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 14));
 
         add(top, BorderLayout.NORTH);
         add(bar, BorderLayout.CENTER);
+        setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
     }
 
     public void setScore(double value, double maxValue) {

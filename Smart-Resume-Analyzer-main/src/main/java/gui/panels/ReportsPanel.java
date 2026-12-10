@@ -163,6 +163,9 @@ public class ReportsPanel extends JPanel {
 
         context.addDataChangeListener(this::reload);
         reload();
+        if (historyModel.getRowCount() > 0) {
+            historyTable.setRowSelectionInterval(0, 0);
+        }
     }
 
     public void showReportsTab() {

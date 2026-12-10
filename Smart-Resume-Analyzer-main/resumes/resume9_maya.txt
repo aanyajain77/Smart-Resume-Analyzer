@@ -1,0 +1,25 @@
+MAYA LIN
+Email: maya.lin@example.com
+Phone: +1 (555) 901-7732
+Location: San Jose, CA
+
+PROFESSIONAL SUMMARY
+Machine Learning & Data Engineer with 4.0 years of experience developing predictive pipelines, feature stores, and cloud analytics services.
+
+EDUCATION
+Master of Science in Artificial Intelligence
+UC Berkeley | 2021
+
+TECHNICAL SKILLS
+Python, Machine Learning, Pandas, NumPy, SQL, PostgreSQL, Spark, Docker, AWS, Git
+
+WORK EXPERIENCE
+Machine Learning Engineer | InsightAI Corp (2021 - Present)
+- Built real-time scoring pipelines in Python, Spark, and PostgreSQL deployed via Docker on AWS.
+
+KEY PROJECTS
+- Candidate Skill Matcher: NLP similarity engine built with Python, Pandas, and NumPy.
+- Feature Store Pipeline: Scalable ETL workflow using Spark and AWS S3.
+
+CERTIFICATIONS
+- AWS Certified Machine Learning Specialty

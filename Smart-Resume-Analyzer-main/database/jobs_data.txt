@@ -1,1 +1,5 @@
-3	Backend	Oracle	Python, Java, C, C++	React, JS	2.5	Bachelor's Degree	Azure certificates
+1	Senior Java Backend	TechCorp Systems	Java, Spring Boot, MySQL, Docker, REST API	Kubernetes, AWS, Kafka, Redis	5.0	Bachelor's Degree	Distributed Microservices & Cloud Deployments
+2	Full Stack Engineer	NovaPay Fintech	Java, Spring Boot, React, TypeScript, SQL	Docker, PostgreSQL, REST API, Redux	3.0	Bachelor's Degree	Full-Stack Web Platform & API Design
+3	Data Engineer	DataGrid Analytics	Python, SQL, Spark, Kafka, AWS	Docker, PostgreSQL, Pandas, NumPy	4.0	Master's Degree	Real-Time Streaming & ETL Pipelines
+4	Cloud DevOps Engineer	SkyScale Cloud	AWS, Docker, Kubernetes, Linux, CI/CD	Python, Jenkins, Bash, GitHub	3.5	Bachelor's Degree	Container Orchestration & Release Automation
+5	Frontend React Dev	PixelCraft Studio	React, TypeScript, JavaScript, HTML, CSS	Tailwind CSS, Redux, GraphQL, Git	2.5	Bachelor's Degree	Design Systems & Interactive UI Engineering

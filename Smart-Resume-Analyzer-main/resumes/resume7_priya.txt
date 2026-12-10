@@ -1,0 +1,26 @@
+PRIYA NAIR
+Email: priya.nair@example.com
+Phone: +1 (555) 609-4412
+Location: Chicago, IL
+
+CAREER OBJECTIVE
+Software Developer with 1.5 years of experience in Java, Python, SQL, and automated testing.
+
+EDUCATION
+B.Tech in Computer Science
+Illinois Institute of Technology | 2024
+
+TECHNICAL SKILLS
+Java, Python, SQL, HTML, CSS, Git, JUnit, Data Structures, OOP, MySQL
+
+WORK EXPERIENCE
+Associate Software Engineer | Vertex Labs (2024 - Present)
+- Built REST endpoints in Java and wrote comprehensive JUnit unit tests.
+- Developed Python data validation scripts backed by MySQL.
+
+KEY PROJECTS
+- Campus Placement Tracker: Full-featured Java and MySQL portal for tracking student applications.
+- Log Anomaly Checker: Python CLI tool parsing application logs for error spikes.
+
+CERTIFICATIONS
+- Coursera Java Programming Foundations

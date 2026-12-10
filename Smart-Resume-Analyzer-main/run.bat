@@ -2,7 +2,7 @@
 setlocal
 
 echo ===================================================
-echo     SmartHire: Resume Analyzer & Job Matcher
+echo     SmartHire: Resume Analyzer ^& Job Matcher
 echo         Programming in Java (25CSE0202)
 echo ===================================================
 
@@ -18,7 +18,7 @@ if %ERRORLEVEL% EQU 0 (
 echo [INFO] Compiling SmartHire sources...
 if not exist "target\classes" mkdir "target\classes"
 dir /s /b src\main\java\*.java > sources.txt
-javac --release 17 -encoding UTF-8 -d target\classes @sources.txt
+javac --release 17 -encoding UTF-8 -cp "lib/*" -d target\classes @sources.txt
 del sources.txt
 
 if %ERRORLEVEL% EQU 0 (

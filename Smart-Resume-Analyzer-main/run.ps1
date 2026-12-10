@@ -7,7 +7,7 @@ Write-Host "===================================================" -ForegroundColo
 if (Get-Command mvn -ErrorAction SilentlyContinue) {
     Write-Host "[INFO] Running via Maven..." -ForegroundColor Yellow
     mvn clean compile exec:java
-    exit
+    exit $LASTEXITCODE
 }
 
 # 2. Check JDK executables
@@ -15,9 +15,10 @@ $javaCmd = "java"
 $javacCmd = "javac"
 
 if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
-    if (Test-Path "C:\Program Files\Java\jdk-26.0.1\bin\java.exe") {
-        $javaCmd = "C:\Program Files\Java\jdk-26.0.1\bin\java.exe"
-        $javacCmd = "C:\Program Files\Java\jdk-26.0.1\bin\javac.exe"
+    $fallbackJdk = Get-ChildItem -Path "C:\Program Files\Java\jdk*" -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+    if ($fallbackJdk) {
+        $javaCmd = Join-Path $fallbackJdk.FullName "bin\java.exe"
+        $javacCmd = Join-Path $fallbackJdk.FullName "bin\javac.exe"
     }
 }
 
@@ -25,11 +26,11 @@ if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
 Write-Host "[INFO] Compiling SmartHire sources..." -ForegroundColor Yellow
 New-Item -ItemType Directory -Force -Path "target\classes" | Out-Null
 $files = (Get-ChildItem -Path src\main\java -Filter *.java -Recurse).FullName
-& $javacCmd --release 17 -encoding UTF-8 -d target/classes $files
+& $javacCmd --release 17 -encoding UTF-8 -cp "lib/*" -d target/classes $files
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERROR] Compilation failed." -ForegroundColor Red
-    exit
+    exit 1
 }
 
 Write-Host "[INFO] Compilation successful. Starting SmartHire GUI..." -ForegroundColor Green

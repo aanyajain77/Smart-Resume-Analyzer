@@ -87,6 +87,9 @@ public class DatabaseManager {
         if (!sqliteDriverLoaded) {
             System.out.println("[Database] Standalone Mode: SQLite driver not on classpath. Using local persistent storage in 'database/'.");
             loadFallbackData();
+            if (fallbackCandidates.isEmpty() && fallbackJobs.isEmpty()) {
+                SampleDataSeeder.seedSampleData();
+            }
             return;
         }
 
@@ -143,6 +146,9 @@ public class DatabaseManager {
             try { stmt.execute("ALTER TABLE Candidates ADD COLUMN status TEXT DEFAULT 'New'"); } catch (SQLException ignored) {}
             try { stmt.execute("ALTER TABLE Jobs ADD COLUMN required_projects TEXT DEFAULT ''"); } catch (SQLException ignored) {}
             migrateFallbackFilesToSqliteIfEmpty(conn);
+            if (countRows(conn, "Candidates") == 0 && countRows(conn, "Jobs") == 0) {
+                SampleDataSeeder.seedSampleData();
+            }
             System.out.println("[Database] Connected successfully to SQLite database: " + DB_FILE);
         } catch (SQLException e) {
             System.err.println("[Database Error] Schema creation failed: " + e.getMessage() + ". Switching to local persistent storage.");
@@ -634,6 +640,55 @@ public class DatabaseManager {
 
     public static String getDatabaseDirectory() {
         return new File(DB_DIR).getAbsolutePath();
+    }
+
+    /**
+     * Clears all Candidates, Jobs, and MatchResults from SQLite and fallback files.
+     */
+    public static synchronized void clearAllData() {
+        fallbackCandidates.clear();
+        fallbackJobs.clear();
+        fallbackMatches.clear();
+        candSeq.set(1);
+        jobSeq.set(1);
+        matchSeq.set(1);
+        saveFallbackData();
+
+        if (sqliteDriverLoaded) {
+            try (Connection conn = getConnection();
+                 Statement stmt = conn.createStatement()) {
+                stmt.executeUpdate("DELETE FROM MatchResults;");
+                stmt.executeUpdate("DELETE FROM Candidates;");
+                stmt.executeUpdate("DELETE FROM Jobs;");
+                try {
+                    stmt.executeUpdate("DELETE FROM sqlite_sequence WHERE name IN ('Candidates','Jobs','MatchResults');");
+                } catch (SQLException ignored) {}
+            } catch (SQLException e) {
+                System.err.println("[DB Error] clearAllData: " + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Snapshots current SQLite data into the fallback text files in database/
+     * so standalone mode stays synchronized with SQLite.
+     */
+    public static synchronized void syncFallbackFilesFromDatabase() {
+        if (!sqliteDriverLoaded) {
+            saveFallbackData();
+            return;
+        }
+        fallbackCandidates.clear();
+        for (Candidate c : getAllCandidates()) {
+            fallbackCandidates.put(c.getCandidateId(), c);
+        }
+        fallbackJobs.clear();
+        for (Job j : getAllJobs()) {
+            fallbackJobs.put(j.getJobId(), j);
+        }
+        fallbackMatches.clear();
+        fallbackMatches.addAll(getAllMatchResults());
+        saveFallbackData();
     }
 
     public static List<MatchResult> getAllMatchResults() {

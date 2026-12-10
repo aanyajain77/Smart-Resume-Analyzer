@@ -6,13 +6,14 @@ import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 
 /**
- * White rounded card panel with 1px border matching the reference dashboard cards.
+ * Rounded white card panel with subtle ambient elevation shadow and crisp 1px border.
  */
 public class RoundedPanel extends JPanel {
 
     private final int radius;
     private Color cardColor;
     private Color borderColor;
+    private boolean shadowEnabled = true;
 
     public RoundedPanel() {
         this(14, Theme.BG_CARD, Theme.BORDER);
@@ -40,6 +41,11 @@ public class RoundedPanel extends JPanel {
         repaint();
     }
 
+    public void setShadowEnabled(boolean shadowEnabled) {
+        this.shadowEnabled = shadowEnabled;
+        repaint();
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
@@ -47,8 +53,13 @@ public class RoundedPanel extends JPanel {
 
         int w = getWidth();
         int h = getHeight();
-        Shape shape = new RoundRectangle2D.Float(0.5f, 0.5f, w - 1f, h - 1f, radius, radius);
 
+        if (shadowEnabled) {
+            g2.setColor(new Color(15, 23, 42, 10));
+            g2.fill(new RoundRectangle2D.Float(1f, 2.5f, w - 2f, h - 2.5f, radius + 1, radius + 1));
+        }
+
+        Shape shape = new RoundRectangle2D.Float(0.5f, 0.5f, w - 1f, h - 3f, radius, radius);
         g2.setColor(cardColor);
         g2.fill(shape);
 

@@ -1,0 +1,27 @@
+MARCUS VANCE
+Email: marcus.vance@example.com
+Phone: +1 (555) 741-9920
+Location: Denver, CO
+
+PROFESSIONAL SUMMARY
+Cloud DevOps Engineer with 4.0 years of experience automating CI/CD pipelines, Kubernetes clusters, and resilient AWS infrastructure.
+
+EDUCATION
+B.E. in Computer Engineering
+University of Colorado | 2021
+
+TECHNICAL SKILLS
+AWS, Docker, Kubernetes, Linux, Jenkins, CI/CD, Bash, Python, Git, GitHub, SQL
+
+WORK EXPERIENCE
+DevOps Engineer | Nimbus CloudOps (2021 - Present)
+- Automated zero-downtime Kubernetes deployments on AWS EKS using Jenkins, Bash, and GitHub Actions.
+- Built Python observability scripts and hardened Linux container images with Docker.
+
+KEY PROJECTS
+- Multi-Region EKS Platform: Infrastructure automation with AWS, Kubernetes, Docker, and CI/CD pipelines.
+- Automated Release Orchestrator: Jenkins and Python deployment pipeline reducing release rollback time by 60%.
+
+CERTIFICATIONS
+- AWS Certified Solutions Architect - Associate
+- Certified Kubernetes Administrator

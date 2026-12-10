@@ -26,6 +26,7 @@ public class AnalysisPanel extends JPanel {
     private final StyledButton shortlistBtn;
     private final StyledButton viewRecsBtn;
 
+    private final ScoreRingPanel scoreRing;
     private final JLabel finalScoreLabel;
     private final JLabel matchTierLabel;
     private final ScoreBarPanel skillsBar;
@@ -33,8 +34,8 @@ public class AnalysisPanel extends JPanel {
     private final ScoreBarPanel eduBar;
     private final ScoreBarPanel projBar;
 
-    private final JPanel matchedChipsPanel;
-    private final JPanel missingChipsPanel;
+    private final WrapPanel matchedChipsPanel;
+    private final WrapPanel missingChipsPanel;
     private final JLabel expCompareLabel;
     private final JLabel eduCompareLabel;
     private final JLabel projCompareLabel;
@@ -47,22 +48,33 @@ public class AnalysisPanel extends JPanel {
         setLayout(new BorderLayout(0, 14));
         setBorder(new EmptyBorder(6, 24, 20, 24));
 
-        // Selector Toolbar
+        // Selector Toolbar (2 clean rows so controls never overflow)
         RoundedPanel topCard = new RoundedPanel(14);
-        topCard.setLayout(new FlowLayout(FlowLayout.LEFT, 12, 4));
+        topCard.setLayout(new BorderLayout(12, 0));
+
+        JPanel selectorRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
+        selectorRow.setOpaque(false);
 
         candidateCombo = new JComboBox<>();
-        candidateCombo.setPreferredSize(new Dimension(240, 34));
+        candidateCombo.setPreferredSize(new Dimension(210, 34));
         Theme.styleCombo(candidateCombo);
 
         jobCombo = new JComboBox<>();
-        jobCombo.setPreferredSize(new Dimension(240, 34));
+        jobCombo.setPreferredSize(new Dimension(235, 34));
         Theme.styleCombo(jobCombo);
 
-        analyzeBtn = new StyledButton("Analyze Resume", StyledButton.Variant.PRIMARY,
+        selectorRow.add(Theme.fieldLabel("Candidate:"));
+        selectorRow.add(candidateCombo);
+        selectorRow.add(Theme.fieldLabel("Target Job:"));
+        selectorRow.add(jobCombo);
+
+        JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        actionRow.setOpaque(false);
+
+        analyzeBtn = new StyledButton("Analyze & Save", StyledButton.Variant.PRIMARY,
                 new VectorIcon(VectorIcon.Type.ANALYSIS, 14, Color.WHITE));
-        shortlistBtn = new StyledButton("Mark Shortlisted", StyledButton.Variant.LAVENDER);
-        viewRecsBtn = new StyledButton("View Skill Recommendations", StyledButton.Variant.SECONDARY);
+        shortlistBtn = new StyledButton("Shortlist", StyledButton.Variant.LAVENDER);
+        viewRecsBtn = new StyledButton("Skill Roadmap", StyledButton.Variant.SECONDARY);
         shortlistBtn.setEnabled(false);
         viewRecsBtn.setEnabled(false);
 
@@ -76,13 +88,12 @@ public class AnalysisPanel extends JPanel {
             }
         });
 
-        topCard.add(Theme.fieldLabel("Candidate:"));
-        topCard.add(candidateCombo);
-        topCard.add(Theme.fieldLabel("Target Job:"));
-        topCard.add(jobCombo);
-        topCard.add(analyzeBtn);
-        topCard.add(shortlistBtn);
-        topCard.add(viewRecsBtn);
+        actionRow.add(analyzeBtn);
+        actionRow.add(shortlistBtn);
+        actionRow.add(viewRecsBtn);
+
+        topCard.add(selectorRow, BorderLayout.WEST);
+        topCard.add(actionRow, BorderLayout.EAST);
 
         // Main Split: Left Score Breakdown, Right Skills & Comparison
         JPanel grid = new JPanel(new GridBagLayout());
@@ -92,36 +103,52 @@ public class AnalysisPanel extends JPanel {
         gbc.gridy = 0;
         gbc.weighty = 1.0;
 
-        // Left Card: Score Summary + 4 Weighted Bars
+        // Left Card: Score Summary + Ring Gauge + 4 Weighted Bars
         RoundedPanel scoreCard = new RoundedPanel(14);
-        scoreCard.setLayout(new BorderLayout(0, 14));
+        scoreCard.setLayout(new BorderLayout(0, 16));
 
-        JPanel scoreHeader = new JPanel(new BorderLayout(0, 4));
+        JPanel scoreHeader = new JPanel(new BorderLayout(0, 10));
         scoreHeader.setOpaque(false);
         scoreHeader.add(Theme.sectionTitle("Weighted Matching Score"), BorderLayout.NORTH);
 
-        JPanel bigScoreBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 6));
+        JPanel bigScoreBox = new JPanel(new BorderLayout(14, 0));
         bigScoreBox.setOpaque(false);
+
+        scoreRing = new ScoreRingPanel();
+
+        JPanel scoreMeta = new JPanel();
+        scoreMeta.setOpaque(false);
+        scoreMeta.setLayout(new BoxLayout(scoreMeta, BoxLayout.Y_AXIS));
+        scoreMeta.setBorder(new EmptyBorder(14, 0, 0, 0));
         finalScoreLabel = new JLabel("--%");
-        finalScoreLabel.setFont(Theme.fontBold(36));
+        finalScoreLabel.setFont(Theme.fontBold(28));
         finalScoreLabel.setForeground(Theme.PRIMARY);
-        matchTierLabel = new JLabel("Select a candidate and job to analyze");
-        matchTierLabel.setFont(Theme.fontBold(13));
+        matchTierLabel = new JLabel("Select a candidate and job");
+        matchTierLabel.setFont(Theme.fontBold(12));
         matchTierLabel.setForeground(Theme.TEXT_SECONDARY);
-        bigScoreBox.add(finalScoreLabel);
-        bigScoreBox.add(matchTierLabel);
+        scoreMeta.add(finalScoreLabel);
+        scoreMeta.add(Box.createVerticalStrut(4));
+        scoreMeta.add(matchTierLabel);
+
+        bigScoreBox.add(scoreRing, BorderLayout.WEST);
+        bigScoreBox.add(scoreMeta, BorderLayout.CENTER);
         scoreHeader.add(bigScoreBox, BorderLayout.CENTER);
 
-        JPanel barsStack = new JPanel(new GridLayout(4, 1, 0, 14));
+        JPanel barsStack = new JPanel();
         barsStack.setOpaque(false);
-        skillsBar = new ScoreBarPanel("1. Technical Skills (Weight 40%)", 40.0);
-        expBar = new ScoreBarPanel("2. Work Experience (Weight 25%)", 25.0);
-        eduBar = new ScoreBarPanel("3. Educational Qualifications (Weight 20%)", 20.0);
-        projBar = new ScoreBarPanel("4. Projects & Certifications (Weight 15%)", 15.0);
+        barsStack.setLayout(new BoxLayout(barsStack, BoxLayout.Y_AXIS));
+        skillsBar = new ScoreBarPanel("1. Technical Skills (40%)", 40.0);
+        expBar = new ScoreBarPanel("2. Work Experience (25%)", 25.0);
+        eduBar = new ScoreBarPanel("3. Education (20%)", 20.0);
+        projBar = new ScoreBarPanel("4. Projects & Certs (15%)", 15.0);
         barsStack.add(skillsBar);
+        barsStack.add(Box.createVerticalStrut(14));
         barsStack.add(expBar);
+        barsStack.add(Box.createVerticalStrut(14));
         barsStack.add(eduBar);
+        barsStack.add(Box.createVerticalStrut(14));
         barsStack.add(projBar);
+        barsStack.add(Box.createVerticalGlue());
 
         scoreCard.add(scoreHeader, BorderLayout.NORTH);
         scoreCard.add(barsStack, BorderLayout.CENTER);
@@ -136,20 +163,20 @@ public class AnalysisPanel extends JPanel {
         JPanel matchedWrap = new JPanel(new BorderLayout(0, 6));
         matchedWrap.setOpaque(false);
         matchedWrap.add(Theme.sectionTitle("Matched Skills"), BorderLayout.NORTH);
-        matchedChipsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
-        matchedChipsPanel.setOpaque(false);
-        matchedWrap.add(new JScrollPane(matchedChipsPanel) {{
-            Theme.styleBorderlessScrollPane(this);
-        }}, BorderLayout.CENTER);
+        matchedChipsPanel = new WrapPanel(6, 6);
+        JScrollPane matchedScroll = new JScrollPane(matchedChipsPanel);
+        matchedScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        Theme.styleBorderlessScrollPane(matchedScroll);
+        matchedWrap.add(matchedScroll, BorderLayout.CENTER);
 
         JPanel missingWrap = new JPanel(new BorderLayout(0, 6));
         missingWrap.setOpaque(false);
         missingWrap.add(Theme.sectionTitle("Missing Required Skills"), BorderLayout.NORTH);
-        missingChipsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
-        missingChipsPanel.setOpaque(false);
-        missingWrap.add(new JScrollPane(missingChipsPanel) {{
-            Theme.styleBorderlessScrollPane(this);
-        }}, BorderLayout.CENTER);
+        missingChipsPanel = new WrapPanel(6, 6);
+        JScrollPane missingScroll = new JScrollPane(missingChipsPanel);
+        missingScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        Theme.styleBorderlessScrollPane(missingScroll);
+        missingWrap.add(missingScroll, BorderLayout.CENTER);
 
         skillsCard.add(matchedWrap);
         skillsCard.add(missingWrap);
@@ -187,6 +214,16 @@ public class AnalysisPanel extends JPanel {
 
         context.addDataChangeListener(this::reloadSelectors);
         reloadSelectors();
+        previewInitialSelection();
+    }
+
+    private void previewInitialSelection() {
+        CandidateItem ci = (CandidateItem) candidateCombo.getSelectedItem();
+        JobItem ji = (JobItem) jobCombo.getSelectedItem();
+        if (ci != null && ji != null) {
+            lastResult = context.getMatchingService().evaluateWithoutPersisting(ci.candidate, ji.job);
+            renderResult(lastResult);
+        }
     }
 
     public void reloadSelectors() {
@@ -270,6 +307,7 @@ public class AnalysisPanel extends JPanel {
     }
 
     private void renderResult(MatchResult r) {
+        scoreRing.setScore(r.getFinalScore());
         finalScoreLabel.setText(String.format("%.2f%%", r.getFinalScore()));
         if (r.getFinalScore() >= 70.0) {
             finalScoreLabel.setForeground(Theme.SUCCESS);
@@ -294,16 +332,16 @@ public class AnalysisPanel extends JPanel {
         Candidate c = r.getCandidate();
         Job j = r.getJob();
 
-        expCompareLabel.setText(String.format("Experience: Candidate %.1f yrs vs Required %.1f yrs (%.1f / 25 pts)",
+        expCompareLabel.setText(String.format("Experience: %.1f yrs vs Required %.1f yrs (%.1f / 25 pts)",
                 c.getExperienceYears(), j.getMinimumExperience(), r.getExperienceScore()));
         expCompareLabel.setForeground(Theme.TEXT_MAIN);
 
-        eduCompareLabel.setText(String.format("Education: Candidate '%s' vs Required '%s' (%.1f / 20 pts)",
+        eduCompareLabel.setText(String.format("Education: %s vs %s (%.1f / 20 pts)",
                 c.getEducation(), j.getRequiredEducation(), r.getEducationScore()));
         eduCompareLabel.setForeground(Theme.TEXT_MAIN);
 
         String jobProjReq = j.getRequiredProjectsOrCertifications().isEmpty() ? "General portfolio" : j.getRequiredProjectsOrCertifications();
-        projCompareLabel.setText(String.format("Projects & Certs: %d project(s), %d cert(s) vs '%s' (%.1f / 15 pts)",
+        projCompareLabel.setText(String.format("Projects & Certs: %d project(s), %d cert(s) vs %s (%.1f / 15 pts)",
                 c.getProjects().size(), c.getCertifications().size(), jobProjReq, r.getProjectsScore()));
         projCompareLabel.setForeground(Theme.TEXT_MAIN);
 

@@ -132,6 +132,9 @@ public class RankingPanel extends JPanel {
 
         context.addDataChangeListener(this::reloadJobs);
         reloadJobs();
+        if (jobCombo.getItemCount() > 0 && !context.getCandidateManager().getAllCandidates().isEmpty()) {
+            executeRanking();
+        }
     }
 
     private void reloadJobs() {
@@ -230,6 +233,11 @@ public class RankingPanel extends JPanel {
                     mr.getMatchTier()
             });
         }
+        table.getColumnModel().getColumn(0).setPreferredWidth(65);
+        table.getColumnModel().getColumn(0).setCellRenderer(new StyledTable.RankBadgeRenderer());
+        table.getColumnModel().getColumn(1).setPreferredWidth(45);
+        table.getColumnModel().getColumn(2).setPreferredWidth(150);
+        table.getColumnModel().getColumn(6).setPreferredWidth(180);
         table.getColumnModel().getColumn(6).setCellRenderer(new StyledTable.StatusBadgeRenderer());
         summaryLabel.setText(String.format("Job: %s (%s) | Candidates Evaluated: %d | Average Score: %.2f%%",
                 job.getJobTitle(), job.getCompanyName(), list.size(), avgScore));

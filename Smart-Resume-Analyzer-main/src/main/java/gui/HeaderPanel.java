@@ -10,16 +10,31 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.RoundRectangle2D;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Top header inside the main content area: current page title, search bar,
- * notification bell popover, and Admin (AD) profile menu.
+ * Top header inside the main content area: current page title + subtitle,
+ * global search bar, notification bell popover, and Admin (AD) profile menu.
  */
 public class HeaderPanel extends JPanel {
 
+    private static final Map<String, String> SUBTITLES = Map.of(
+            AppContext.PAGE_DASHBOARD, "Overview of candidate pipeline, job scores, and recent activity",
+            AppContext.PAGE_CANDIDATES, "Search, sort, inspect, and manage candidate profiles",
+            AppContext.PAGE_JOBS, "Manage open job descriptions and skill requirements",
+            AppContext.PAGE_UPLOAD, "Parse single TXT/PDF resumes or run multithreaded batch ingestion",
+            AppContext.PAGE_ANALYSIS, "4-pillar weighted matching score & criteria breakdown",
+            AppContext.PAGE_RECOMMENDATIONS, "Set-based skill gap detection and learning roadmap",
+            AppContext.PAGE_RANKING, "Leaderboards, Stream filters, PriorityQueue Top-N, and Matrix",
+            AppContext.PAGE_REPORTS, "Generate evaluation reports and import/export CSV files",
+            AppContext.PAGE_SETTINGS, "Storage diagnostics, sample data controls, and quick actions"
+    );
+
     private final AppContext context;
     private final JLabel pageTitleLabel;
+    private final JLabel pageSubtitleLabel;
     private final SearchField globalSearchField;
     private final JButton bellButton;
 
@@ -29,34 +44,52 @@ public class HeaderPanel extends JPanel {
         setLayout(new BorderLayout(16, 0));
         setBorder(new EmptyBorder(16, 24, 10, 24));
 
+        JPanel titleStack = new JPanel(new GridLayout(2, 1, 0, 2));
+        titleStack.setOpaque(false);
+
         pageTitleLabel = new JLabel(AppContext.PAGE_DASHBOARD);
         pageTitleLabel.setFont(Theme.fontBold(21));
         pageTitleLabel.setForeground(Theme.TEXT_MAIN);
 
-        JPanel rightGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        pageSubtitleLabel = new JLabel(SUBTITLES.get(AppContext.PAGE_DASHBOARD));
+        pageSubtitleLabel.setFont(Theme.font(12));
+        pageSubtitleLabel.setForeground(Theme.TEXT_SECONDARY);
+
+        titleStack.add(pageTitleLabel);
+        titleStack.add(pageSubtitleLabel);
+
+        JPanel rightGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
         rightGroup.setOpaque(false);
 
         globalSearchField = new SearchField("Search candidates or jobs...");
-        globalSearchField.setPreferredSize(new Dimension(280, 34));
+        globalSearchField.setPreferredSize(new Dimension(280, 36));
         globalSearchField.getTextField().addActionListener(e -> triggerGlobalSearch());
 
         bellButton = new JButton(new VectorIcon(VectorIcon.Type.BELL, 18, Theme.TEXT_SECONDARY)) {
             @Override
             protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getModel().isRollover() ? Theme.LAVENDER : Theme.BG_CARD);
+                g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 10, 10));
+                g2.setColor(Theme.BORDER);
+                g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 1f, getHeight() - 1f, 10, 10));
+                g2.dispose();
                 super.paintComponent(g);
                 if (!context.getRecentActivities(1).isEmpty()) {
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g2.setColor(Theme.PRIMARY);
-                    g2.fill(new Ellipse2D.Float(getWidth() - 11, 7, 6, 6));
-                    g2.dispose();
+                    Graphics2D gDot = (Graphics2D) g.create();
+                    gDot.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    gDot.setColor(Theme.PRIMARY);
+                    gDot.fill(new Ellipse2D.Float(getWidth() - 11, 7, 6, 6));
+                    gDot.dispose();
                 }
             }
         };
-        bellButton.setPreferredSize(new Dimension(34, 34));
+        bellButton.setPreferredSize(new Dimension(36, 36));
         bellButton.setContentAreaFilled(false);
         bellButton.setBorderPainted(false);
         bellButton.setFocusPainted(false);
+        bellButton.setRolloverEnabled(true);
         bellButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         bellButton.setToolTipText("Recent Notifications");
         bellButton.addActionListener(e -> showNotificationsMenu());
@@ -67,12 +100,13 @@ public class HeaderPanel extends JPanel {
         rightGroup.add(bellButton);
         rightGroup.add(avatarBtn);
 
-        add(pageTitleLabel, BorderLayout.WEST);
+        add(titleStack, BorderLayout.WEST);
         add(rightGroup, BorderLayout.EAST);
     }
 
     public void setPageTitle(String title) {
         pageTitleLabel.setText(title);
+        pageSubtitleLabel.setText(SUBTITLES.getOrDefault(title, ""));
     }
 
     private void triggerGlobalSearch() {
@@ -111,7 +145,7 @@ public class HeaderPanel extends JPanel {
             mi.setForeground(Theme.TEXT_MAIN);
             menu.add(mi);
         }
-        menu.show(bellButton, -200, bellButton.getHeight() + 4);
+        menu.show(bellButton, -220, bellButton.getHeight() + 6);
     }
 
     private JButton createAvatarButton() {
@@ -120,15 +154,16 @@ public class HeaderPanel extends JPanel {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.LAVENDER);
+                g2.setPaint(new GradientPaint(0, 0, Theme.PRIMARY_LIGHT, getWidth(), getHeight(), Theme.PRIMARY));
                 g2.fill(new Ellipse2D.Float(0, 0, getWidth(), getHeight()));
                 g2.dispose();
                 super.paintComponent(g);
             }
         };
         btn.setFont(Theme.fontBold(12));
-        btn.setForeground(Theme.PRIMARY);
-        btn.setPreferredSize(new Dimension(34, 34));
+        btn.setForeground(Color.WHITE);
+        btn.setPreferredSize(new Dimension(36, 36));
+        btn.setMargin(new Insets(0, 0, 0, 0));
         btn.setContentAreaFilled(false);
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
@@ -194,7 +229,7 @@ public class HeaderPanel extends JPanel {
                 });
                 menu.add(exitItem);
 
-                menu.show(btn, -150, btn.getHeight() + 6);
+                menu.show(btn, -155, btn.getHeight() + 6);
             }
         });
         return btn;

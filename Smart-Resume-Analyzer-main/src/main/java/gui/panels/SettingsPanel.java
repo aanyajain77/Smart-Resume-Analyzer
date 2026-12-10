@@ -1,6 +1,7 @@
 package gui.panels;
 
 import database.DatabaseManager;
+import database.SampleDataSeeder;
 import gui.AppContext;
 import gui.components.*;
 
@@ -10,7 +11,7 @@ import java.awt.*;
 import java.io.File;
 
 /**
- * Settings and System Diagnostics screen.
+ * Settings, Sample Data Controls, and System Diagnostics screen.
  */
 public class SettingsPanel extends JPanel {
 
@@ -46,21 +47,41 @@ public class SettingsPanel extends JPanel {
         reportsDirLabel.setFont(Theme.font(13));
         reportsDirLabel.setForeground(Theme.TEXT_MAIN);
 
+        JLabel resumesDirLabel = new JLabel(resolveResumesDirectory());
+        resumesDirLabel.setFont(Theme.font(13));
+        resumesDirLabel.setForeground(Theme.TEXT_MAIN);
+
         addRow(infoCard, gbc, 0, "Storage Engine", storageModeValue);
         addRow(infoCard, gbc, 1, "Database Directory", dbDirLabel);
         addRow(infoCard, gbc, 2, "Reports Directory", reportsDirLabel);
-        addRow(infoCard, gbc, 3, "Loaded Records", countsValue);
+        addRow(infoCard, gbc, 3, "Sample Resumes", resumesDirLabel);
+        addRow(infoCard, gbc, 4, "Loaded Records", countsValue);
 
         RoundedPanel actionsCard = new RoundedPanel(14);
-        actionsCard.setLayout(new FlowLayout(FlowLayout.LEFT, 12, 6));
+        actionsCard.setLayout(new BorderLayout(0, 12));
+        actionsCard.add(Theme.sectionTitle("Workspace & Sample Data Controls"), BorderLayout.NORTH);
+
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
+        btnRow.setOpaque(false);
 
         StyledButton reloadBtn = new StyledButton("Reload Data from Storage", StyledButton.Variant.PRIMARY);
-        StyledButton openBulkBtn = new StyledButton("Open Bulk Resume Processing", StyledButton.Variant.LAVENDER);
-        StyledButton openCsvBtn = new StyledButton("Open CSV Import & Export", StyledButton.Variant.SECONDARY);
+        StyledButton resetSampleBtn = new StyledButton("Reset & Load Sample Data", StyledButton.Variant.LAVENDER);
+        StyledButton openBulkBtn = new StyledButton("Bulk Resume Processing", StyledButton.Variant.SECONDARY);
+        StyledButton openCsvBtn = new StyledButton("CSV Import & Export", StyledButton.Variant.SECONDARY);
 
         reloadBtn.addActionListener(e -> {
             context.refreshAll();
             Theme.showInfo(this, "Reloaded", "All candidates, jobs, and match history reloaded from storage.");
+        });
+        resetSampleBtn.addActionListener(e -> {
+            if (!Theme.confirm(this, "Reset & Load Sample Data",
+                    "Replace current candidates, jobs, and match history with the default sample dataset (8 candidates, 5 jobs, 10 match reports)?")) {
+                return;
+            }
+            SampleDataSeeder.resetAndSeedSampleData();
+            context.refreshAll();
+            context.recordActivity(VectorIcon.Type.SETTINGS, "Sample dataset loaded (8 candidates, 5 jobs)");
+            Theme.showInfo(this, "Sample Data Loaded", "Database reset with 8 candidates, 5 job listings, and 10 match reports.\nTip: Try uploading resume9_maya.txt or resume10_liam.txt from resumes/!");
         });
         openBulkBtn.addActionListener(e -> {
             if (context.getNavigationHandler() != null) {
@@ -73,9 +94,14 @@ public class SettingsPanel extends JPanel {
             }
         });
 
-        actionsCard.add(reloadBtn);
-        actionsCard.add(openBulkBtn);
-        actionsCard.add(openCsvBtn);
+        btnRow.add(reloadBtn);
+        btnRow.add(resetSampleBtn);
+        btnRow.add(openBulkBtn);
+        btnRow.add(openCsvBtn);
+        actionsCard.add(btnRow, BorderLayout.CENTER);
+
+        JLabel tipLabel = Theme.mutedLabel("Sample resumes in resumes/ include 8 pre-loaded profiles plus 2 extra files (resume9_maya.txt, resume10_liam.txt) for testing Single & Bulk Upload.");
+        actionsCard.add(tipLabel, BorderLayout.SOUTH);
 
         JPanel stack = new JPanel(new BorderLayout(0, 16));
         stack.setOpaque(false);
@@ -86,6 +112,14 @@ public class SettingsPanel extends JPanel {
 
         context.addDataChangeListener(this::refresh);
         refresh();
+    }
+
+    private String resolveResumesDirectory() {
+        File direct = new File("resumes");
+        if (direct.exists()) return direct.getAbsolutePath();
+        File nested = new File("Smart-Resume-Analyzer-main/resumes");
+        if (nested.exists()) return nested.getAbsolutePath();
+        return direct.getAbsolutePath();
     }
 
     private void refresh() {
