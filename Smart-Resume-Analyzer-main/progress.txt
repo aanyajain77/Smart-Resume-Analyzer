@@ -1,0 +1,172 @@
+SMARTHIRE CONSOLE-TO-GUI CONVERSION PROGRESS LOG
+==============================================
+
+Project: SmartHire: Resume Analyzer and Job Matching System
+Location: Smart-Resume-Analyzer-main/
+
+
+1. INITIAL PROJECT INSPECTION
+-----------------------------
+Inspected the existing console-based Java 17 Maven project and its files:
+- Entry point: src/main/java/main/Main.java (15-option interactive console menu)
+- Models: model.Person, model.Candidate, model.Job, model.Resume, model.MatchResult
+- Services: service.ResumeParser, service.TxtResumeParser, service.SkillExtractor,
+  service.CandidateManager, service.JobManager, service.MatchingService,
+  service.RecommendationService, service.RankingService
+- Persistence: database.DatabaseManager (SQLite JDBC with automatic fallback to
+  database/candidates_data.txt and database/jobs_data.txt when sqlite-jdbc is absent)
+- Multithreading: multithreading.ResumeProcessor, ResumeProducer, ResumeConsumer
+- Reports & CSV: report.ReportGenerator
+- Utilities & Exceptions: util.InputValidator, util.DataManager, exceptions.*
+- Build & Launchers: pom.xml, run.bat, run.ps1, README.md
+
+Identified existing backend gaps to address without breaking console mode:
+- Candidate had no 'status' field for the Candidates table and Dashboard Shortlisted count.
+- Job.requiredProjectsOrCertifications was not persisted in DatabaseManager.
+- Fallback match results were not persisted on disk, and SQLite getAllMatchResults()
+  did not restore missing_skills.
+- MatchingService.analyze() persisted a MatchResult on every call; needed a non-persisting
+  evaluation helper so Dashboard chart refreshes do not write duplicate DB rows.
+- ResumeProcessor.processBatch(List<File>) only logged to System.out and did not provide
+  per-file progress/success/skip/error callbacks for a responsive GUI progress bar.
+
+
+2. BACKEND ENHANCEMENTS (BACKWARD-COMPATIBLE)
+---------------------------------------------
+Modified existing backend classes carefully while preserving all console features:
+- src/main/java/model/Candidate.java
+  * Added 'status' field (default "New") with getStatus() and setStatus(String).
+- src/main/java/database/DatabaseManager.java
+  * Persisted Candidate.status in SQLite (with ALTER TABLE migration) and as an optional
+    11th tab-separated column in database/candidates_data.txt (backward-compatible with
+    existing 10-column records).
+  * Persisted Job.requiredProjectsOrCertifications in SQLite (with ALTER TABLE migration)
+    and as an optional 8th column in database/jobs_data.txt (backward-compatible with
+    existing 7-column records).
+  * Added fallback persistence for MatchResults in database/match_results_data.txt and
+    hydrated missing_skills in SQLite getAllMatchResults().
+  * Added isSqliteDriverLoaded() and getDatabaseDirectory() for Settings diagnostics.
+- src/main/java/service/MatchingService.java
+  * Extracted evaluateWithoutPersisting(Candidate, Job) from analyze(Candidate, Job)
+    preserving the exact 40% Skills / 25% Experience / 20% Education / 15% Projects &
+    Certifications formula, so Dashboard previews do not insert duplicate MatchResult rows.
+- src/main/java/report/ReportGenerator.java
+  * Added public generateReportText(MatchResult) helper reusing buildReportStringBuilder().
+- src/main/java/multithreading/ResumeProcessor.java & ResumeConsumer.java
+  * Added BatchProgressListener interface (onFileStarted, onFileSucceeded,
+    onFileSkippedOrFailed, onLog) and processBatch(List<File>, BatchProgressListener)
+    overload while keeping the original processBatch(List<File>) intact for console mode.
+
+
+3. GUI DESIGN SYSTEM & REUSABLE COMPONENTS (src/main/java/gui/components/)
+--------------------------------------------------------------------------
+Built a modular Swing component library matching the reference screenshot and palette:
+(#F7F8FA main background, #FFFFFF cards/sidebar, #5145E5 primary purple, #EEF0FF
+lavender highlights, #252638 main text, #777B89 secondary text, #E5E7EB borders,
+#16A36A success, #E7A23B warning, #DC5555 error)
+- Theme.java: Color tokens, typography helpers, input/combo/scrollpane styling, dialogs.
+- VectorIcon.java: Crisp Java2D vector icons (logo, dashboard, users, jobs, upload,
+  analysis, recommendations, ranking, reports, settings, bell, search, check-circle, plus).
+- RoundedPanel.java: Rounded white card container with 1px #E5E7EB border.
+- StatCard.java: KPI metric card matching the 4-card dashboard top row.
+- StyledButton.java: Rounded button with PRIMARY, SECONDARY, LAVENDER, and DANGER variants
+  plus mutable setVariant() for active sub-tab toggling.
+- SearchField.java: Rounded search input with magnifying glass icon and placeholder text.
+- StyledTable.java: Clean borderless table with horizontal row dividers, SkillChipsRenderer
+  (rounded lavender skill pills), and StatusBadgeRenderer (semantic status/tier pills).
+- ScoreBarPanel.java: Weighted horizontal progress bar indicator for match breakdowns.
+- BarChartPanel.java: Interactive Java2D rounded-top vertical bar chart for "Average match
+  score by job" with hover tooltips and click highlight.
+
+
+4. MAIN WINDOW SHELL & NAVIGATION (src/main/java/gui/)
+------------------------------------------------------
+Replicated the reference screenshot layout using CardLayout inside a single window:
+- AppContext.java: Holds shared backend service instances (CandidateManager, JobManager,
+  RecommendationService, MatchingService, RankingService, TxtResumeParser), live recent
+  activity log, data-change listener notifications, and cross-screen navigation hooks.
+- SidebarPanel.java: White left sidebar with SmartHire logo and the 9 navigation items from
+  the reference screenshot (Dashboard, Candidates, Job Listings, Resume Upload, Resume
+  Analysis, Recommendations, Candidate Ranking, Reports, Settings).
+- HeaderPanel.java: Displays active page title, global search bar (routes queries to
+  Candidates or Job Listings), notification bell popover (recent activities), and "AD"
+  Admin profile dropdown menu (Refresh Data, Bulk Processing, CSV Import/Export, Settings, Exit).
+- MainFrame.java: Main JFrame combining SidebarPanel, HeaderPanel, and CardLayout screens.
+- SmartHireGuiMain.java: Swing EDT entry point (supports --console flag to run main.Main).
+
+
+5. FEATURE SCREENS CONNECTED TO BACKEND (src/main/java/gui/panels/)
+-------------------------------------------------------------------
+Implemented all SmartHire screens wired directly to existing services:
+- DashboardPanel.java:
+  * Live KPI cards (Total candidates, Active jobs, Resumes parsed, Shortlisted Score 70+).
+  * Average match score by job bar chart computed from actual candidate/job records.
+  * Recent activity feed and Recently added candidates table with skill chips & status badges.
+- CandidatePanel.java (Console Options 1B, 2, 3, 4, 5):
+  * Search by all fields, name (Iterator), email (HashMap), or ID (HashMap).
+  * Sort by ID, Experience (High-Low), or Name (A-Z).
+  * Add/Edit dialog with InputValidator checks, View Details dialog, Delete confirmation,
+    and quick link to Upload Resume.
+- JobPanel.java (Console Options 6, 7):
+  * Live job search, Add/Edit/Delete Job Description dialogs, and View Job Details dialog.
+- ResumeUploadPanel.java & BulkProcessingPanel.java (Console Options 1A, 12):
+  * Tab 1 (Single Resume Upload & Parse): File chooser for TXT/PDF resumes, SwingWorker
+    parsing via TxtResumeParser, editable extracted candidate fields, raw text preview,
+    and Save Candidate action.
+  * Tab 2 (Bulk Resume Processing): Multi-file/folder selection, responsive SwingWorker
+    running Producer-Consumer ResumeProcessor with live JProgressBar, thread log,
+    Successful vs. Skipped/Failed lists, and Extracted Candidates table.
+- AnalysisPanel.java (Console Option 8):
+  * Candidate & Job selectors, SwingWorker execution of MatchingService.analyze(),
+    final score & tier badge, 4 weighted ScoreBarPanels (40%/25%/20%/15%), matched &
+    missing skill chips, Experience/Education/Projects comparison, and Mark Shortlisted.
+- RecommendationPanel.java (Console Option 9):
+  * Matched skills (LinkedHashSet), alphabetical missing skills with potential score
+    impact (TreeSet), and actionable learning roadmap cards from RecommendationService.
+- RankingPanel.java (Console Option 10):
+  * Supports all 5 backend modes: Standard Leaderboard, Stream API Filter, Top N
+    (PriorityQueue), Group by Score (TreeMap), and Candidate x Job Matrix (double[][]),
+    plus one-click "View Individual Analysis".
+- ReportsPanel.java & CsvManagementPanel.java (Console Options 11, 13, 14):
+  * Tab 1 (Evaluation Reports): Saved Match Reports table, Generate Report, full TXT report
+    preview via ReportGenerator, Export TXT, and Export Reports CSV.
+  * Tab 2 (CSV Import & Export): CSV file picker, validation preview table, Import with
+    duplicate/error summary, and Export Candidates / Matching Results CSV.
+- SettingsPanel.java:
+  * Displays active storage engine (SQLite vs. local persistent files), database/reports
+    directories, loaded record counts, and quick reload/navigation actions.
+
+
+6. FINAL POLISH, LAUNCHERS & VERIFIED BUILD RESULTS
+--------------------------------------------------
+Completed final navigation polish, fixes, and end-to-end verification:
+- Direct Tab Routing (AppContext.java, MainFrame.java, HeaderPanel.java, SettingsPanel.java,
+  ResumeUploadPanel.java, ReportsPanel.java):
+  * Added openBulkProcessing() and openCsvManagement() navigation hooks so Admin menu
+    and Settings shortcuts jump directly to the Bulk Processing and CSV Import/Export tabs.
+- CSV Export Cancel Fix & Selection Preservation:
+  * Fixed CsvManagementPanel.java so canceling the save file dialog cancels cleanly instead
+    of falling back to the default export path.
+  * Updated ReportsPanel.java to preserve selected Candidate and Job dropdown items on reload.
+- VectorIcon.java Fix:
+  * Replaced float-coordinate g2.drawLine(...) calls with Line2D.Float so JDK 26 compiles
+    without lossy float-to-int conversion errors.
+- Launcher Updates (src/main/java/main/Main.java, pom.xml, run.bat, run.ps1):
+  * Preserved full console mode in main.Main (and added --gui flag).
+  * Updated pom.xml, run.bat, and run.ps1 (with -encoding UTF-8) to launch gui.SmartHireGuiMain
+    by default while supporting --console.
+- Verified Compilation & Runtime Tests (JDK 26.0.1):
+  * Full javac compilation of all Java sources in src/main/java/ exited with code 0.
+  * End-to-end verification harness (VerifySmartHire) passed: initialized AppContext,
+    loaded 4 candidates and 2 jobs, parsed resumes/resume1_alice.txt, verified 40/25/20/15
+    weighted scoring (100.0%), generated report text, ranked 4 candidates, built the
+    4x2 matching matrix, instantiated MainFrame on the Swing EDT, switched across all 9
+    sidebar views plus Bulk Processing and CSV tabs, and disposed cleanly.
+  * Console mode verification ("15" | java -cp target/classes main.Main) printed the full
+    15-option console menu and exited cleanly with code 0.
+- How to run the GUI:
+    cd Smart-Resume-Analyzer-main
+    java -cp target/classes gui.SmartHireGuiMain
+- How to run the original Console mode:
+    cd Smart-Resume-Analyzer-main
+    java -cp target/classes main.Main
