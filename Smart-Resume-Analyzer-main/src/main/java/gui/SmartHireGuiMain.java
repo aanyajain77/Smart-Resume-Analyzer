@@ -4,7 +4,7 @@ import gui.components.Theme;
 import main.Main;
 
 import javax.swing.*;
-
+// hiiii
 /**
  * GUI Entry Point for SmartHire: Resume Analyzer and Job Matching System.
  * Supports passing --console to launch the original console interface.
